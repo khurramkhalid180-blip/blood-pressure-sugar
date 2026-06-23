@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vitals Chart — Blood Pressure &amp; Sugar Diary</title>
+<meta name="description" content="A simple personal diary for logging blood pressure and blood sugar readings, date and time stamped." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="masthead">
+    <div class="masthead__title">
+      <span class="masthead__eyebrow">Personal record</span>
+      <h1>Vitals Chart</h1>
+    </div>
+    <div class="masthead__meta">
+      <span id="todayLabel" class="masthead__date"></span>
+      <button id="settingsBtn" class="iconbtn" type="button" aria-haspopup="dialog" title="Settings">⚙ Settings</button>
+    </div>
+  </header>
+
+  <!-- Vitals strip -->
+  <section class="vitals-strip" id="vitalsStrip" aria-label="Latest readings summary">
+    <!-- filled by JS -->
+  </section>
+
+  <main class="layout">
+
+    <!-- Entry form -->
+    <section class="card form-card" aria-label="Add a new reading">
+      <div class="card__head">
+        <h2 id="formTitle">New entry</h2>
+        <button id="cancelEditBtn" class="linkbtn" type="button" hidden>Cancel edit</button>
+      </div>
+
+      <form id="entryForm" novalidate>
+        <input type="hidden" id="entryId" />
+
+        <div class="field-row">
+          <div class="field">
+            <label for="entryDate">Date</label>
+            <input type="date" id="entryDate" required />
+          </div>
+          <div class="field">
+            <label for="entryTime">Time</label>
+            <input type="time" id="entryTime" required />
+          </div>
+        </div>
+
+        <fieldset class="group">
+          <legend>Blood pressure <span class="optional">(leave blank to skip)</span></legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="systolic">Systolic <span class="unit">mmHg</span></label>
+              <input type="number" id="systolic" min="40" max="300" inputmode="numeric" placeholder="120" />
+            </div>
+            <div class="field">
+              <label for="diastolic">Diastolic <span class="unit">mmHg</span></label>
+              <input type="number" id="diastolic" min="20" max="200" inputmode="numeric" placeholder="80" />
+            </div>
+            <div class="field field--narrow">
+              <label for="pulse">Pulse <span class="unit">bpm</span></label>
+              <input type="number" id="pulse" min="20" max="250" inputmode="numeric" placeholder="72" />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Blood sugar <span class="optional">(leave blank to skip)</span></legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="sugarValue">Reading <span class="unit" id="sugarUnitLabel">mg/dL</span></label>
+              <input type="number" id="sugarValue" min="0" max="800" step="0.1" inputmode="decimal" placeholder="95" />
+            </div>
+            <div class="field">
+              <label for="sugarContext">Taken</label>
+              <select id="sugarContext">
+                <option value="fasting">Fasting</option>
+                <option value="postmeal">After meal (2 hr)</option>
+                <option value="random">Random / other</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="notes">Notes <span class="optional">(optional)</span></label>
+          <textarea id="notes" rows="2" placeholder="e.g. felt dizzy, took medication, after exercise…"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary" id="submitBtn">Save entry</button>
+        </div>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <!-- Log + chart -->
+    <section class="card log-card" aria-label="Logged readings">
+      <div class="card__head">
+        <h2>Log</h2>
+        <div class="log-actions">
+          <button id="exportBtn" class="btn btn--ghost" type="button">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="View">
+        <button class="tab is-active" data-view="table" role="tab" aria-selected="true" type="button">Table</button>
+        <button class="tab" data-view="chart" role="tab" aria-selected="false" type="button">Chart</button>
+      </div>
+
+      <div id="tableView" class="view">
+        <div class="table-wrap">
+          <table id="logTable">
+            <thead>
+              <tr>
+                <th>Date &amp; time</th>
+                <th>Blood pressure</th>
+                <th>Pulse</th>
+                <th>Blood sugar</th>
+                <th>Notes</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody">
+              <!-- rows injected by JS -->
+            </tbody>
+          </table>
+        </div>
+        <p class="empty-state" id="emptyState" hidden>No entries yet. Add your first reading using the form above.</p>
+      </div>
+
+      <div id="chartView" class="view" hidden>
+        <div class="chart-block">
+          <h3>Blood pressure trend</h3>
+          <div class="chart-paper"><canvas id="bpChart" height="220"></canvas></div>
+        </div>
+        <div class="chart-block">
+          <h3>Blood sugar trend</h3>
+          <div class="chart-paper"><canvas id="sugarChart" height="220"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>Entries are stored privately in this browser only (no server, no account). Not a substitute for medical advice — share trends with your doctor.</p>
+  </footer>
+</div>
+
+<!-- Settings dialog -->
+<dialog id="settingsDialog">
+  <form method="dialog" class="settings-form">
+    <h2>Settings</h2>
+    <div class="field">
+      <label for="sugarUnitSelect">Blood sugar unit</label>
+      <select id="sugarUnitSelect">
+        <option value="mgdl">mg/dL</option>
+        <option value="mmol">mmol/L</option>
+      </select>
+      <p class="hint">Changing the unit doesn't convert past entries — it only changes new entries and labels.</p>
+    </div>
+    <div class="field">
+      <button type="button" id="clearAllBtn" class="btn btn--danger">Delete all entries</button>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn--primary">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
